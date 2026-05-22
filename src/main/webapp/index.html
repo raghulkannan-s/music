@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Preferences & Mood</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Space+Grotesk:wght@400;600&display=swap');
+
+        :root {
+            --bg: #fff4e6;
+            --ink: #1b1a1f;
+            --muted: #5b5b66;
+            --accent: #e24c2f;
+            --accent-2: #1a74f4;
+            --card: rgba(255, 255, 255, 0.85);
+            --shadow: 0 24px 60px rgba(24, 18, 43, 0.18);
+            --ring: rgba(226, 76, 47, 0.25);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--ink);
+            background: radial-gradient(circle at 15% 20%, #ffd2a6 0%, transparent 45%),
+                        radial-gradient(circle at 80% 15%, #ffd8e8 0%, transparent 45%),
+                        linear-gradient(160deg, #fff4e6 10%, #f2f7ff 60%, #fff1ed 100%);
+            padding: 40px 20px 80px;
+        }
+
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            width: 340px;
+            height: 340px;
+            border-radius: 50%;
+            filter: blur(2px);
+            opacity: 0.45;
+            z-index: 0;
+        }
+
+        body::before {
+            background: linear-gradient(135deg, #ffb86b, #f45b69);
+            top: -120px;
+            left: -120px;
+        }
+
+        body::after {
+            background: linear-gradient(135deg, #7ad8ff, #4f6cff);
+            bottom: -140px;
+            right: -120px;
+        }
+
+        body[data-mood="happy"] { --accent: #f97316; --accent-2: #eab308; --ring: rgba(249, 115, 22, 0.3); }
+        body[data-mood="chill"] { --accent: #22c55e; --accent-2: #06b6d4; --ring: rgba(34, 197, 94, 0.3); }
+        body[data-mood="focus"] { --accent: #2563eb; --accent-2: #7c3aed; --ring: rgba(37, 99, 235, 0.3); }
+        body[data-mood="workout"] { --accent: #ef4444; --accent-2: #f97316; --ring: rgba(239, 68, 68, 0.3); }
+        body[data-mood="sad"] { --accent: #0ea5e9; --accent-2: #6366f1; --ring: rgba(14, 165, 233, 0.3); }
+
+        .shell {
+            position: relative;
+            z-index: 1;
+            max-width: 1040px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .hero {
+            display: grid;
+            gap: 24px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            align-items: center;
+        }
+
+        .eyebrow {
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin: 0 0 12px;
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2.2rem, 4vw, 3.4rem);
+            margin: 0 0 12px;
+        }
+
+        .subhead {
+            font-size: 1.05rem;
+            color: var(--muted);
+            margin: 0 0 20px;
+            line-height: 1.6;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            font-size: 0.9rem;
+            color: var(--muted);
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .panel {
+            background: var(--card);
+            backdrop-filter: blur(14px);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .hero-card {
+            display: grid;
+            gap: 18px;
+            padding: 26px;
+            border-radius: 22px;
+            background: linear-gradient(140deg, rgba(255, 255, 255, 0.9), rgba(255, 243, 237, 0.9));
+            border: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
+        .equalizer {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            height: 52px;
+        }
+
+        .equalizer span {
+            display: block;
+            width: 6px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--accent), var(--accent-2));
+            animation: bounce 1.2s ease-in-out infinite;
+        }
+
+        .equalizer span:nth-child(2) { animation-delay: 0.15s; height: 28px; }
+        .equalizer span:nth-child(3) { animation-delay: 0.3s; height: 40px; }
+        .equalizer span:nth-child(4) { animation-delay: 0.45s; height: 20px; }
+        .equalizer span:nth-child(5) { animation-delay: 0.6s; height: 34px; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); height: 18px; }
+            50% { transform: translateY(-12px); height: 48px; }
+        }
+
+        .now-playing h3 {
+            margin: 4px 0 6px;
+        }
+
+        .progress {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .progress span {
+            display: block;
+            height: 100%;
+            width: 55%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            animation: glide 6s ease-in-out infinite;
+        }
+
+        @keyframes glide {
+            0%, 100% { transform: translateX(-10%); }
+            50% { transform: translateX(10%); }
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.92rem;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(27, 26, 31, 0.12);
+            background: #fff;
+            font-size: 0.98rem;
+            transition: border 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px var(--ring);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+
+        .mood-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .mood-card {
+            border-radius: 16px;
+            padding: 14px 16px;
+            border: 1px solid rgba(27, 26, 31, 0.08);
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(255, 236, 226, 0.85));
+            cursor: pointer;
+            text-align: left;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border 0.2s ease;
+        }
+
+        .mood-card strong { display: block; font-size: 1rem; }
+        .mood-card span { color: var(--muted); font-size: 0.85rem; }
+
+        .mood-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(30, 41, 59, 0.12);
+        }
+
+        .mood-card.active {
+            border-color: var(--accent);
+            background: linear-gradient(160deg, rgba(255, 235, 224, 0.95), rgba(223, 240, 255, 0.9));
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .chip {
+            border: 1px dashed rgba(27, 26, 31, 0.2);
+            border-radius: 999px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .helper-text { font-size: 0.8em; color: #6b7280; font-style: italic; margin-top: 6px; }
+
+        button {
+            background: linear-gradient(120deg, var(--accent), var(--accent-2));
+            color: white;
+            border: none;
+            cursor: pointer;
+            padding: 14px;
+            width: 100%;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-top: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 12px 22px rgba(226, 76, 47, 0.25); }
+
+        .ghost {
+            background: linear-gradient(120deg, rgba(226, 76, 47, 0.14), rgba(26, 116, 244, 0.14));
+            color: var(--ink);
+            border: 1px solid rgba(27, 26, 31, 0.2);
+            padding: 10px 18px;
+            width: auto;
+        }
+
+        #result-container {
+            display: none;
+            margin-top: 0;
+            text-align: left;
+            border: 1px solid rgba(27, 26, 31, 0.08);
+            background: rgba(255, 255, 255, 0.9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #result-container::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(226, 76, 47, 0.12), transparent 60%);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .result-content { position: relative; z-index: 1; }
+        .emoji { font-size: 2.4em; margin-bottom: 10px; }
+
+        @media (max-width: 700px) {
+            body { padding: 30px 16px 60px; }
+            .panel { padding: 22px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <header class="hero">
+            <div>
+                <p class="eyebrow">Tamil beats • personal mood mix</p>
+                <h1>Your Music Hub, remixed.</h1>
+                <p class="subhead">Craft a vibe profile that feels cinematic. Pick a mood, drop your favorite artist and song, and watch the mix come alive with a live preview.</p>
+                <div class="hero-actions">
+                    <button type="button" id="loadBtn" class="ghost">Load Existing Preferences</button>
+                    <span class="status" id="statusMsg">Ready to tune in</span>
+                </div>
+            </div>
+            <div class="hero-card">
+                <div class="equalizer" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="now-playing">
+                    <p class="helper-text">Live preview</p>
+                    <h3 id="nowTitle">Pick a mood to start</h3>
+                    <p id="nowMeta" class="subhead">Your mix details will show up here.</p>
+                    <div class="progress"><span id="progressBar"></span></div>
+                </div>
+            </div>
+        </header>
+
+        <section class="panel">
+            <form id="moodForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Your Name</label>
+                        <input type="text" id="userName" name="userName" placeholder="What should we call you?">
+                    </div>
+                    <div>
+                        <label>What's your current mood today?</label>
+                        <select id="mood" name="mood" class="sr-only" aria-hidden="true">
+                            <option value="" disabled selected>Select a mood...</option>
+                            <option value="happy">Happy & Upbeat</option>
+                            <option value="chill">Chill & Lofi</option>
+                            <option value="focus">Focus & Classical</option>
+                            <option value="workout">Workout & Hype</option>
+                            <option value="sad">Sad & Melancholy</option>
+                        </select>
+                        <div class="mood-grid" id="moodCards">
+                            <button class="mood-card" type="button" data-mood="happy">
+                                <strong>Happy</strong>
+                                <span>Upbeat, bright, dancing</span>
+                            </button>
+                            <button class="mood-card" type="button" data-mood="chill">
+                                <strong>Chill</strong>
+                                <span>Lofi, cozy, sunset</span>
+                            </button>
+                            <button class="mood-card" type="button" data-mood="focus">
+                                <strong>Focus</strong>
+                                <span>Classical, calm, flow</span>
+                            </button>
+                            <button class="mood-card" type="button" data-mood="workout">
+                                <strong>Workout</strong>
+                                <span>Hype, energy, lifts</span>
+                            </button>
+                            <button class="mood-card" type="button" data-mood="sad">
+                                <strong>Sad</strong>
+                                <span>Melancholy, rain, depth</span>
+                            </button>
+                        </div>
+                        <div class="helper-text">Saved to your temporary session.</div>
+                    </div>
+                    <div>
+                        <label>Who is your all-time favorite artist?</label>
+                        <input type="text" id="favArtist" name="favArtist" list="tamilArtists" placeholder="Try a Tamil artist like A. R. Rahman">
+                        <datalist id="tamilArtists">
+                            <option value="A. R. Rahman"></option>
+                            <option value="Ilaiyaraaja"></option>
+                            <option value="Anirudh Ravichander"></option>
+                            <option value="Yuvan Shankar Raja"></option>
+                            <option value="Harris Jayaraj"></option>
+                        </datalist>
+                        <div class="chips">
+                            <span class="chip" data-target="favArtist" data-value="A. R. Rahman">A. R. Rahman</span>
+                            <span class="chip" data-target="favArtist" data-value="Ilaiyaraaja">Ilaiyaraaja</span>
+                            <span class="chip" data-target="favArtist" data-value="Anirudh Ravichander">Anirudh</span>
+                        </div>
+                        <div class="helper-text">Saved in a cookie for next time.</div>
+                    </div>
+                    <div>
+                        <label>Your favorite Tamil song right now?</label>
+                        <input type="text" id="favSong" name="favSong" list="tamilSongs" placeholder="Try Munbe Vaa or Aalaporan Tamizhan">
+                        <datalist id="tamilSongs">
+                            <option value="Munbe Vaa"></option>
+                            <option value="Aalaporan Tamizhan"></option>
+                            <option value="New York Nagaram"></option>
+                            <option value="Udhungada Sangu"></option>
+                            <option value="Why This Kolaveri Di"></option>
+                        </datalist>
+                        <div class="chips">
+                            <span class="chip" data-target="favSong" data-value="Munbe Vaa">Munbe Vaa</span>
+                            <span class="chip" data-target="favSong" data-value="Aalaporan Tamizhan">Aalaporan Tamizhan</span>
+                            <span class="chip" data-target="favSong" data-value="New York Nagaram">New York Nagaram</span>
+                        </div>
+                        <div class="helper-text">Also saved in a cookie.</div>
+                    </div>
+                </div>
+
+                <button type="submit">Save & Launch the Mix</button>
+            </form>
+        </section>
+
+        <section id="result-container" class="panel">
+            <div class="result-content">
+                <h2 id="welcomeMsg"></h2>
+                <div class="emoji" id="moodEmoji"></div>
+                <p id="moodMsg"></p>
+                <p id="artistMsg"></p>
+                <p id="songMsg"></p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const moodEmojis = {
+            happy: '🕺', chill: '☕', focus: '🧠', workout: '🏋️', sad: '🌧️'
+        };
+
+        const moodLabels = {
+            happy: 'Happy & Upbeat',
+            chill: 'Chill & Lofi',
+            focus: 'Focus & Classical',
+            workout: 'Workout & Hype',
+            sad: 'Sad & Melancholy'
+        };
+
+        const statusMsg = document.getElementById('statusMsg');
+        const nowTitle = document.getElementById('nowTitle');
+        const nowMeta = document.getElementById('nowMeta');
+        const moodSelect = document.getElementById('mood');
+        const moodCards = document.querySelectorAll('.mood-card');
+
+        function setMood(mood) {
+            moodSelect.value = mood;
+            document.body.setAttribute('data-mood', mood);
+            moodCards.forEach((card) => {
+                card.classList.toggle('active', card.dataset.mood === mood);
+            });
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const name = document.getElementById('userName').value.trim();
+            const artist = document.getElementById('favArtist').value.trim();
+            const song = document.getElementById('favSong').value.trim();
+            const mood = moodSelect.value;
+
+            if (mood) {
+                nowTitle.textContent = `${moodLabels[mood]} mix`;
+            } else {
+                nowTitle.textContent = 'Pick a mood to start';
+            }
+
+            const metaBits = [];
+            if (name) metaBits.push(`For ${name}`);
+            if (artist) metaBits.push(`Artist: ${artist}`);
+            if (song) metaBits.push(`Song: ${song}`);
+            nowMeta.textContent = metaBits.length ? metaBits.join(' • ') : 'Your mix details will show up here.';
+        }
+
+        async function fetchMoodData(formData = null) {
+            let url = 'mood';
+            if (formData) {
+                const params = new URLSearchParams(formData).toString();
+                url += '?' + params;
+            }
+
+            try {
+                const response = await fetch(url, {
+                    method: formData ? 'POST' : 'GET',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData ? new URLSearchParams(formData) : null
+                });
+                const data = await response.json();
+                displayResults(data);
+                statusMsg.textContent = 'Preferences loaded';
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                statusMsg.textContent = 'Could not load data';
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('result-container').style.display = 'block';
+
+            if (data.userName) {
+                document.getElementById('welcomeMsg').innerText = `Welcome to the music zone, ${data.userName}! 🎧`;
+                document.getElementById('userName').value = data.userName;
+            } else {
+                document.getElementById('welcomeMsg').innerText = `Welcome to the music zone! 🎧`;
+            }
+
+            if (data.sessionMood) {
+                const emoji = moodEmojis[data.sessionMood] || '🎵';
+                document.getElementById('moodEmoji').innerText = emoji;
+                document.getElementById('moodMsg').innerHTML = `Your current vibe is <strong>${data.sessionMood}</strong>. We're loading a custom playlist!`;
+                setMood(data.sessionMood);
+            } else {
+                document.getElementById('moodEmoji').innerText = '';
+                document.getElementById('moodMsg').innerHTML = '';
+            }
+
+            if (data.favArtist) {
+                document.getElementById('artistMsg').innerHTML = `We remember your favorite artist is <strong>${data.favArtist}</strong>. Some tracks are queued up! 🎸`;
+                document.getElementById('favArtist').value = data.favArtist;
+            } else {
+                document.getElementById('artistMsg').innerHTML = '';
+            }
+
+            if (data.favSong) {
+                document.getElementById('songMsg').innerHTML = `Tamil pick: <strong>${data.favSong}</strong>. Added to your vibe mix! 🎶`;
+                document.getElementById('favSong').value = data.favSong;
+            } else {
+                document.getElementById('songMsg').innerHTML = '';
+            }
+
+            updatePreview();
+        }
+
+        document.getElementById('moodForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            fetchMoodData(formData);
+            statusMsg.textContent = 'Saved and spinning your mix';
+        });
+
+        document.getElementById('loadBtn').addEventListener('click', () => {
+            fetchMoodData();
+        });
+
+        moodCards.forEach((card) => {
+            card.addEventListener('click', () => {
+                setMood(card.dataset.mood);
+            });
+        });
+
+        document.querySelectorAll('.chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const target = document.getElementById(chip.dataset.target);
+                target.value = chip.dataset.value;
+                updatePreview();
+            });
+        });
+
+        ['userName', 'favArtist', 'favSong'].forEach((id) => {
+            document.getElementById(id).addEventListener('input', updatePreview);
+        });
+
+        // Load preferences on page load if any exist
+        window.addEventListener('load', () => fetchMoodData());
+    </script>
+</body>
+</html>
