@@ -17,6 +17,12 @@ import com.google.gson.JsonObject;
 @WebServlet("/mood")
 public class MoodServlet extends HttpServlet {
 
+    private static final int COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+    private static final String COOKIE_USER_NAME = "userName";
+    private static final String COOKIE_FAV_ARTIST = "favArtist";
+    private static final String COOKIE_FAV_SONG = "favSong";
+    private static final String SESSION_MOOD = "mood";
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
@@ -32,52 +38,37 @@ public class MoodServlet extends HttpServlet {
     private void processRequest(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
             
-        String userName = request.getParameter("userName");
-        String currentMood = request.getParameter("mood");
-        String favArtistInput = request.getParameter("favArtist");
-        String favSongInput = request.getParameter("favSong");
+        String userName = getParam(request, "userName");
+        String currentMood = getParam(request, "mood");
+        String favArtistInput = getParam(request, "favArtist");
+        String favSongInput = getParam(request, "favSong");
         
         HttpSession session = request.getSession();
-        if (currentMood != null && !currentMood.isEmpty()) {
-            session.setAttribute("mood", currentMood);
+        if (!isBlank(currentMood)) {
+            session.setAttribute(SESSION_MOOD, currentMood);
         }
-        String sessionMood = (String) session.getAttribute("mood");
+        String sessionMood = (String) session.getAttribute(SESSION_MOOD);
         
-        String favArtist = null;
-        String favSong = null;
         Cookie[] cookies = request.getCookies();
+        String favArtist = getCookieValue(cookies, COOKIE_FAV_ARTIST);
+        String favSong = getCookieValue(cookies, COOKIE_FAV_SONG);
+        String storedUserName = getCookieValue(cookies, COOKIE_USER_NAME);
         
-        if (favArtistInput != null && !favArtistInput.isEmpty()) {
-            Cookie artistCookie = new Cookie("favArtist", favArtistInput.replace(" ", "_"));
-            artistCookie.setMaxAge(60 * 60 * 24 * 30); // Remember for 30 days
-            response.addCookie(artistCookie);
+        if (!isBlank(favArtistInput)) {
             favArtist = favArtistInput;
+            addCookie(response, COOKIE_FAV_ARTIST, favArtist);
         } 
-        if (favSongInput != null && !favSongInput.isEmpty()) {
-            Cookie songCookie = new Cookie("favSong", favSongInput.replace(" ", "_"));
-            songCookie.setMaxAge(60 * 60 * 24 * 30); // Remember for 30 days
-            response.addCookie(songCookie);
+        if (!isBlank(favSongInput)) {
             favSong = favSongInput;
+            addCookie(response, COOKIE_FAV_SONG, favSong);
         }
         
-        if (cookies != null) {
-            for (Cookie c : cookies) {
-                if (c.getName().equals("favArtist") && (favArtist == null || favArtist.isEmpty())) {
-                    favArtist = c.getValue().replace("_", " ");
-                }
-                if (c.getName().equals("favSong") && (favSong == null || favSong.isEmpty())) {
-                    favSong = c.getValue().replace("_", " ");
-                }
-                if (c.getName().equals("userName") && (userName == null || userName.isEmpty())) {
-                    userName = c.getValue().replace("_", " ");
-                }
-            }
+        if (isBlank(userName)) {
+            userName = storedUserName;
         }
         
-        if (userName != null && !userName.isEmpty()) {
-            Cookie nameCookie = new Cookie("userName", userName.replace(" ", "_"));
-            nameCookie.setMaxAge(60 * 60 * 24 * 30); // 30 days
-            response.addCookie(nameCookie);
+        if (!isBlank(userName)) {
+            addCookie(response, COOKIE_USER_NAME, userName);
         }
         
         response.setContentType("application/json");
@@ -93,5 +84,40 @@ public class MoodServlet extends HttpServlet {
             out.print(new Gson().toJson(jsonResponse));
             out.flush();
         }
+    }
+
+    private String getParam(HttpServletRequest request, String name) {
+        String value = request.getParameter(name);
+        return isBlank(value) ? null : value.trim();
+    }
+
+    private String getCookieValue(Cookie[] cookies, String name) {
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) {
+                return decodeCookie(cookie.getValue());
+            }
+        }
+        return null;
+    }
+
+    private void addCookie(HttpServletResponse response, String name, String value) {
+        Cookie cookie = new Cookie(name, encodeCookie(value));
+        cookie.setMaxAge(COOKIE_MAX_AGE);
+        response.addCookie(cookie);
+    }
+
+    private String encodeCookie(String value) {
+        return value == null ? "" : value.replace(" ", "_");
+    }
+
+    private String decodeCookie(String value) {
+        return value == null ? null : value.replace("_", " ");
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

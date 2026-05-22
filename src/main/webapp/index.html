@@ -451,45 +451,59 @@
             sad: 'Sad & Melancholy'
         };
 
-        const statusMsg = document.getElementById('statusMsg');
-        const nowTitle = document.getElementById('nowTitle');
-        const nowMeta = document.getElementById('nowMeta');
-        const moodSelect = document.getElementById('mood');
-        const moodCards = document.querySelectorAll('.mood-card');
+        const els = {
+            body: document.body,
+            form: document.getElementById('moodForm'),
+            loadBtn: document.getElementById('loadBtn'),
+            status: document.getElementById('statusMsg'),
+            nowTitle: document.getElementById('nowTitle'),
+            nowMeta: document.getElementById('nowMeta'),
+            moodSelect: document.getElementById('mood'),
+            moodCards: Array.from(document.querySelectorAll('.mood-card')),
+            chips: Array.from(document.querySelectorAll('.chip')),
+            userName: document.getElementById('userName'),
+            favArtist: document.getElementById('favArtist'),
+            favSong: document.getElementById('favSong'),
+            result: document.getElementById('result-container'),
+            welcome: document.getElementById('welcomeMsg'),
+            moodEmoji: document.getElementById('moodEmoji'),
+            moodMsg: document.getElementById('moodMsg'),
+            artistMsg: document.getElementById('artistMsg'),
+            songMsg: document.getElementById('songMsg')
+        };
+
+        function setStatus(text) {
+            els.status.textContent = text;
+        }
 
         function setMood(mood) {
-            moodSelect.value = mood;
-            document.body.setAttribute('data-mood', mood);
-            moodCards.forEach((card) => {
+            els.moodSelect.value = mood;
+            els.body.setAttribute('data-mood', mood);
+            els.moodCards.forEach((card) => {
                 card.classList.toggle('active', card.dataset.mood === mood);
             });
             updatePreview();
         }
 
         function updatePreview() {
-            const name = document.getElementById('userName').value.trim();
-            const artist = document.getElementById('favArtist').value.trim();
-            const song = document.getElementById('favSong').value.trim();
-            const mood = moodSelect.value;
+            const name = els.userName.value.trim();
+            const artist = els.favArtist.value.trim();
+            const song = els.favSong.value.trim();
+            const mood = els.moodSelect.value;
 
-            if (mood) {
-                nowTitle.textContent = `${moodLabels[mood]} mix`;
-            } else {
-                nowTitle.textContent = 'Pick a mood to start';
-            }
+            els.nowTitle.textContent = mood ? `${moodLabels[mood]} mix` : 'Pick a mood to start';
 
             const metaBits = [];
             if (name) metaBits.push(`For ${name}`);
             if (artist) metaBits.push(`Artist: ${artist}`);
             if (song) metaBits.push(`Song: ${song}`);
-            nowMeta.textContent = metaBits.length ? metaBits.join(' • ') : 'Your mix details will show up here.';
+            els.nowMeta.textContent = metaBits.length ? metaBits.join(' • ') : 'Your mix details will show up here.';
         }
 
         async function fetchMoodData(formData = null) {
             let url = 'mood';
             if (formData) {
-                const params = new URLSearchParams(formData).toString();
-                url += '?' + params;
+                url += `?${new URLSearchParams(formData).toString()}`;
             }
 
             try {
@@ -499,69 +513,65 @@
                     body: formData ? new URLSearchParams(formData) : null
                 });
                 const data = await response.json();
-                displayResults(data);
-                statusMsg.textContent = 'Preferences loaded';
+                applyResults(data);
+                setStatus('Preferences loaded');
             } catch (error) {
-                console.error("Error fetching data:", error);
-                statusMsg.textContent = 'Could not load data';
+                console.error('Error fetching data:', error);
+                setStatus('Could not load data');
             }
         }
 
-        function displayResults(data) {
-            document.getElementById('result-container').style.display = 'block';
+        function applyResults(data) {
+            els.result.style.display = 'block';
 
             if (data.userName) {
-                document.getElementById('welcomeMsg').innerText = `Welcome to the music zone, ${data.userName}! 🎧`;
-                document.getElementById('userName').value = data.userName;
+                els.welcome.innerText = `Welcome to the music zone, ${data.userName}! 🎧`;
+                els.userName.value = data.userName;
             } else {
-                document.getElementById('welcomeMsg').innerText = `Welcome to the music zone! 🎧`;
+                els.welcome.innerText = 'Welcome to the music zone! 🎧';
             }
 
             if (data.sessionMood) {
-                const emoji = moodEmojis[data.sessionMood] || '🎵';
-                document.getElementById('moodEmoji').innerText = emoji;
-                document.getElementById('moodMsg').innerHTML = `Your current vibe is <strong>${data.sessionMood}</strong>. We're loading a custom playlist!`;
+                els.moodEmoji.innerText = moodEmojis[data.sessionMood] || '🎵';
+                els.moodMsg.innerHTML = `Your current vibe is <strong>${data.sessionMood}</strong>. We're loading a custom playlist!`;
                 setMood(data.sessionMood);
             } else {
-                document.getElementById('moodEmoji').innerText = '';
-                document.getElementById('moodMsg').innerHTML = '';
+                els.moodEmoji.innerText = '';
+                els.moodMsg.innerHTML = '';
             }
 
             if (data.favArtist) {
-                document.getElementById('artistMsg').innerHTML = `We remember your favorite artist is <strong>${data.favArtist}</strong>. Some tracks are queued up! 🎸`;
-                document.getElementById('favArtist').value = data.favArtist;
+                els.artistMsg.innerHTML = `We remember your favorite artist is <strong>${data.favArtist}</strong>. Some tracks are queued up! 🎸`;
+                els.favArtist.value = data.favArtist;
             } else {
-                document.getElementById('artistMsg').innerHTML = '';
+                els.artistMsg.innerHTML = '';
             }
 
             if (data.favSong) {
-                document.getElementById('songMsg').innerHTML = `Tamil pick: <strong>${data.favSong}</strong>. Added to your vibe mix! 🎶`;
-                document.getElementById('favSong').value = data.favSong;
+                els.songMsg.innerHTML = `Tamil pick: <strong>${data.favSong}</strong>. Added to your vibe mix! 🎶`;
+                els.favSong.value = data.favSong;
             } else {
-                document.getElementById('songMsg').innerHTML = '';
+                els.songMsg.innerHTML = '';
             }
 
             updatePreview();
         }
 
-        document.getElementById('moodForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const formData = new FormData(e.target);
-            fetchMoodData(formData);
-            statusMsg.textContent = 'Saved and spinning your mix';
+        els.form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            fetchMoodData(new FormData(event.target));
+            setStatus('Saved and spinning your mix');
         });
 
-        document.getElementById('loadBtn').addEventListener('click', () => {
+        els.loadBtn.addEventListener('click', () => {
             fetchMoodData();
         });
 
-        moodCards.forEach((card) => {
-            card.addEventListener('click', () => {
-                setMood(card.dataset.mood);
-            });
+        els.moodCards.forEach((card) => {
+            card.addEventListener('click', () => setMood(card.dataset.mood));
         });
 
-        document.querySelectorAll('.chip').forEach((chip) => {
+        els.chips.forEach((chip) => {
             chip.addEventListener('click', () => {
                 const target = document.getElementById(chip.dataset.target);
                 target.value = chip.dataset.value;
@@ -569,11 +579,10 @@
             });
         });
 
-        ['userName', 'favArtist', 'favSong'].forEach((id) => {
-            document.getElementById(id).addEventListener('input', updatePreview);
+        [els.userName, els.favArtist, els.favSong].forEach((input) => {
+            input.addEventListener('input', updatePreview);
         });
 
-        // Load preferences on page load if any exist
         window.addEventListener('load', () => fetchMoodData());
     </script>
 </body>
